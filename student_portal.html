@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ghana Student Portal Access</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #C9A84C;
+      --gold-dim: rgba(201,168,76,0.12);
+      --green: #006B3F;
+      --red: #CF2027;
+      --dark: #0A0A0A;
+      --dark-2: #141414;
+      --dark-3: #1C1C1C;
+      --dark-4: #242424;
+      --border: #272727;
+      --text: #F0EDE6;
+      --muted: #7A756E;
+    }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 10% 10%, rgba(201,168,76,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 90% 90%, rgba(0,107,63,0.07) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* ═══════════════ SHARED ═══════════════ */
+    .screen {
+      width: 100%;
+      max-width: 500px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .flag-bar {
+      display: flex; height: 4px; border-radius: 4px;
+      overflow: hidden; margin-bottom: 32px; gap: 3px;
+    }
+    .flag-bar span { flex: 1; }
+    .flag-bar .r { background: #CF2027; }
+    .flag-bar .y { background: #FCD116; }
+    .flag-bar .g { background: #006B3F; }
+
+    .eyebrow {
+      font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--gold); font-weight: 500; margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(30px, 6vw, 42px);
+      font-weight: 900; line-height: 1.1;
+      margin-bottom: 12px;
+    }
+    h1 em { color: var(--gold); font-style: normal; }
+
+    .subtitle {
+      font-size: 14px; color: var(--muted);
+      line-height: 1.65; font-weight: 300;
+      margin-bottom: 36px;
+    }
+
+    .card {
+      background: var(--dark-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+    }
+
+    .field { margin-bottom: 20px; }
+
+    label {
+      display: block; font-size: 11px; font-weight: 500;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px;
+    }
+
+    input, select {
+      width: 100%; background: var(--dark-3);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 15px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 15px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none; -webkit-appearance: none;
+    }
+    input::placeholder { color: #383430; }
+    input:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+    }
+    input.error { border-color: var(--red) !important; }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: ''; position: absolute; right: 15px; top: 50%;
+      transform: translateY(-50%);
+      border: 5px solid transparent;
+      border-top-color: var(--muted);
+      pointer-events: none;
+    }
+    select option { background: var(--dark-3); }
+
+    .divider {
+      height: 1px; background: var(--border);
+      margin: 24px 0;
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--gold), #9E7620);
+      color: #0A0A0A;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 500;
+      padding: 15px; border: none; border-radius: 10px;
+      cursor: pointer; letter-spacing: 0.02em;
+      transition: opacity 0.2s, transform 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .submit-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .submit-btn:active { transform: none; }
+
+    /* ═══════════════ WAITING SCREEN ═══════════════ */
+    #waitingScreen { display: none; }
+
+    .waiting-card {
+      background: var(--dark-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 40px 32px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+      text-align: center;
+    }
+
+    /* Animated portal icon */
+    .portal-anim {
+      width: 80px; height: 80px;
+      margin: 0 auto 24px;
+      position: relative;
+    }
+    .portal-ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+    .portal-ring.r1 {
+      border-top-color: var(--gold);
+      animation: spin 1.4s linear infinite;
+    }
+    .portal-ring.r2 {
+      inset: 8px;
+      border-right-color: rgba(201,168,76,0.4);
+      animation: spin 2s linear infinite reverse;
+    }
+    .portal-ring.r3 {
+      inset: 18px;
+      border-bottom-color: rgba(201,168,76,0.2);
+      animation: spin 2.8s linear infinite;
+    }
+    .portal-core {
+      position: absolute; inset: 28px;
+      background: var(--gold-dim);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .waiting-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .waiting-sub {
+      font-size: 14px; color: var(--muted);
+      line-height: 1.65; margin-bottom: 8px;
+    }
+
+    .waiting-name {
+      font-size: 13px; color: var(--gold);
+      font-style: italic; margin-bottom: 28px;
+    }
+
+    /* Steps */
+    .steps {
+      display: flex; flex-direction: column; gap: 12px;
+      margin-bottom: 32px; text-align: left;
+    }
+
+    .step {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: var(--dark-3);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      transition: border-color 0.3s;
+    }
+    .step.active { border-color: rgba(201,168,76,0.3); }
+    .step.done { border-color: rgba(0,107,63,0.35); }
+
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--dark-4); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 500; color: var(--muted);
+      flex-shrink: 0; margin-top: 1px;
+      transition: background 0.3s, border-color 0.3s, color 0.3s;
+    }
+    .step.active .step-num {
+      background: var(--gold-dim); border-color: var(--gold); color: var(--gold);
+    }
+    .step.done .step-num {
+      background: rgba(0,107,63,0.2); border-color: var(--green); color: var(--green);
+    }
+
+    .step-text { font-size: 13px; line-height: 1.5; }
+    .step-text strong { font-weight: 500; display: block; margin-bottom: 2px; }
+    .step-text span { color: var(--muted); font-size: 12px; }
+
+    /* Reopen link */
+    .reopen-link {
+      font-size: 12px; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .reopen-link a {
+      color: var(--gold); text-decoration: underline;
+      text-underline-offset: 3px; cursor: pointer;
+    }
+
+    /* Confirm button */
+    .confirm-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--green), #003D23);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 500;
+      padding: 16px; border: none; border-radius: 10px;
+      cursor: pointer; letter-spacing: 0.02em;
+      transition: opacity 0.2s, transform 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .confirm-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .confirm-btn:active { transform: none; }
+
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #4ade80;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .back-link {
+      display: block; text-align: center;
+      font-size: 12px; color: var(--muted);
+      cursor: pointer; padding: 4px;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--text); }
+
+    /* popup-closed notice */
+    .popup-closed-notice {
+      display: none;
+      background: rgba(207,32,39,0.08);
+      border: 1px solid rgba(207,32,39,0.2);
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 12px; color: #E06060; line-height: 1.5;
+      margin-bottom: 16px; text-align: left;
+    }
+    .popup-closed-notice.show { display: block; }
+
+    /* ═══════════════ ANIMATIONS ═══════════════ */
+    .fade-in { animation: fadeUp 0.5s ease both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ FORM SCREEN ══════════ -->
+<div id="formScreen" class="screen fade-in">
+  <div class="flag-bar"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+  <div class="eyebrow">Ghana Universities</div>
+  <h1>Student Portal<br/><em>Access</em></h1>
+  <p class="subtitle">Enter your details below. Your university portal will open in a separate window for you to log in securely.</p>
+
+  <div class="card">
+    <div class="field">
+      <label for="studentName">Full Name</label>
+      <input type="text" id="studentName" placeholder="e.g. Kofi Mensah" autocomplete="name"/>
+    </div>
+    <div class="field">
+      <label for="university">University</label>
+      <div class="select-wrap">
+        <select id="university">
+          <option value="" disabled selected>Select your university</option>
+          <option value="https://gctusip.gctu.edu.gh/|Ghana Communication Technology University (GCTU)">Ghana Communication Technology University (GCTU)</option>
+          <option value="https://sts.ug.edu.gh/services/|University of Ghana (UG – Legon)">University of Ghana (UG – Legon)</option>
+          <option value="https://apps.knust.edu.gh/students/|Kwame Nkrumah University of Science and Technology (KNUST)">Kwame Nkrumah University of Science and Technology (KNUST)</option>
+          <option value="https://portal.ucc.edu.gh/reset/login.php|University of Cape Coast (UCC)">University of Cape Coast (UCC)</option>
+          <option value="https://suite.uew.edu.gh/|University of Education, Winneba (UEW)">University of Education, Winneba (UEW)</option>
+          <option value="https://ucm.uds.edu.gh/system/user/login|University for Development Studies (UDS)">University for Development Studies (UDS)</option>
+          <option value="https://www.upsasip.com/student-portal|University of Professional Studies, Accra (UPSA)">University of Professional Studies, Accra (UPSA)</option>
+          <option value="https://students.uhas.edu.gh/login|University of Health and Allied Sciences (UHAS)">University of Health and Allied Sciences (UHAS)</option>
+          <option value="https://auth.uenr.edu.gh/Account/Login|University of Energy and Natural Resources (UENR)">University of Energy and Natural Resources (UENR)</option>
+          <option value="https://student.umat.edu.gh/|University of Mines and Technology (UMaT)">University of Mines and Technology (UMaT)</option>
+          <option value="https://app.tatu.edu.gh/portal/login|Tamale Technical University (TaTU)">Tamale Technical University (TaTU)</option>
+          <option value="https://mis.cktutas.edu.gh/|C.K. Tedam University of Technology and Applied Sciences (CKT-UTAS)">C.K. Tedam University of Technology and Applied Sciences (CKT-UTAS)</option>
+          <option value="https://btuapps.bolgatu.edu.gh/students/|Bolgatanga Technical University (BTU)">Bolgatanga Technical University (BTU)</option>
+          <option value="https://umis.ubids.edu.gh/login.php|Simon Diedong Dombo University of Business and Integrated Development Studies (SDD-UBIDS)">Simon Diedong Dombo University of Business and Integrated Development Studies (SDD-UBIDS)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="submit-btn" onclick="handleSubmit()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      Open My University Portal
+    </button>
+  </div>
+</div>
+
+<!-- ══════════ WAITING SCREEN ══════════ -->
+<div id="waitingScreen" class="screen">
+
+  <div class="flag-bar"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+
+  <div class="waiting-card">
+    <div class="portal-anim">
+      <div class="portal-ring r1"></div>
+      <div class="portal-ring r2"></div>
+      <div class="portal-ring r3"></div>
+      <div class="portal-core">
+        <svg width="16" height="16" fill="none" stroke="#C9A84C" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="waiting-title">Portal Window Opened</div>
+    <p class="waiting-sub">Your university portal has opened in a separate window.</p>
+    <p class="waiting-name" id="waitingName"></p>
+
+    <div class="steps">
+      <div class="step done" id="step1">
+        <div class="step-num">✓</div>
+        <div class="step-text">
+          <strong>Portal window opened</strong>
+          <span id="stepSchoolName">Your university portal</span>
+        </div>
+      </div>
+      <div class="step active" id="step2">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <strong>Log in to your portal</strong>
+          <span>Enter your student credentials in the window</span>
+        </div>
+      </div>
+      <div class="step" id="step3">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <strong>Come back here &amp; confirm</strong>
+          <span>Click the green button below to proceed to payment</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="popup-closed-notice" id="popupClosedNotice">
+      ⚠️ The portal window was closed. If you haven't logged in yet, reopen it using the link below — then come back and click confirm.
+    </div>
+
+    <p class="reopen-link">
+      Window closed or didn't open?
+      <a onclick="reopenPortal()">Reopen portal window →</a>
+    </p>
+
+    <button class="confirm-btn" onclick="confirmAndPay()">
+      <div class="pulse-dot"></div>
+      ✓ I've Logged In — Proceed to Payment
+    </button>
+
+    <span class="back-link" onclick="goBack()">← Start over</span>
+  </div>
+</div>
+
+<script>
+  // 🔴 Replace with your actual Paystack payment link
+  const PAYSTACK_LINK = 'https://paystack.shop/pay/forensics-training';
+
+  let portalWindow = null;
+  let currentPortalUrl = '';
+  let pollTimer = null;
+
+  function handleSubmit() {
+    const name = document.getElementById('studentName').value.trim();
+    const raw = document.getElementById('university').value;
+
+    if (!name) {
+      const el = document.getElementById('studentName');
+      el.classList.add('error'); el.focus();
+      setTimeout(() => el.classList.remove('error'), 1600);
+      return;
+    }
+    if (!raw) {
+      const el = document.getElementById('university');
+      el.classList.add('error');
+      setTimeout(() => el.classList.remove('error'), 1600);
+      return;
+    }
+
+    const [url, schoolName] = raw.split('|');
+    currentPortalUrl = url;
+
+    // Populate waiting screen
+    document.getElementById('waitingName').textContent = 'Student: ' + name;
+    document.getElementById('stepSchoolName').textContent = schoolName;
+
+    // Open portal in popup window
+    openPortalPopup(url);
+
+    // Switch screens
+    document.getElementById('formScreen').style.display = 'none';
+    const ws = document.getElementById('waitingScreen');
+    ws.style.display = 'block';
+    ws.classList.add('fade-in');
+
+    // Poll to detect if window is closed
+    startPolling();
+  }
+
+  function openPortalPopup(url) {
+    // Calculate a centered popup
+    const w = 1000, h = 700;
+    const left = Math.max(0, (screen.width - w) / 2);
+    const top  = Math.max(0, (screen.height - h) / 2);
+    portalWindow = window.open(
+      url,
+      'studentPortal',
+      `width=${w},height=${h},top=${top},left=${left},toolbar=yes,location=yes,menubar=yes,scrollbars=yes,resizable=yes`
+    );
+  }
+
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    document.getElementById('popupClosedNotice').classList.remove('show');
+
+    pollTimer = setInterval(() => {
+      if (portalWindow && portalWindow.closed) {
+        clearInterval(pollTimer);
+        // Mark step 2 as done, activate step 3
+        document.getElementById('step2').className = 'step done';
+        document.getElementById('step2').querySelector('.step-num').textContent = '✓';
+        document.getElementById('step3').className = 'step active';
+        document.getElementById('popupClosedNotice').classList.add('show');
+      }
+    }, 800);
+  }
+
+  function reopenPortal() {
+    document.getElementById('popupClosedNotice').classList.remove('show');
+    openPortalPopup(currentPortalUrl);
+    // Reset steps
+    document.getElementById('step2').className = 'step active';
+    document.getElementById('step2').querySelector('.step-num').textContent = '2';
+    document.getElementById('step3').className = 'step';
+    startPolling();
+  }
+
+  function confirmAndPay() {
+    if (pollTimer) clearInterval(pollTimer);
+    if (portalWindow && !portalWindow.closed) portalWindow.close();
+    window.location.href = PAYSTACK_LINK;
+  }
+
+  function goBack() {
+    if (pollTimer) clearInterval(pollTimer);
+    if (portalWindow && !portalWindow.closed) portalWindow.close();
+    document.getElementById('waitingScreen').style.display = 'none';
+    // Reset steps for next use
+    document.getElementById('step2').className = 'step active';
+    document.getElementById('step2').querySelector('.step-num').textContent = '2';
+    document.getElementById('step3').className = 'step';
+    document.getElementById('popupClosedNotice').classList.remove('show');
+    document.getElementById('formScreen').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
